@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memlyze</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23e4dfd3'/%3E%3Cpath d='M3 21h22q5 0 4 8M9 15h16q6 0 6 9M16 9h9q5 0 7 7' fill='none' stroke='%23a5291f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Sewn;src:url(data:font/woff2;base64,{{SEWN}}) format("woff2")}
+@font-face{font-family:Words;src:url(data:font/woff2;base64,{{WORDS}}) format("woff2")}
+@font-face{font-family:Code;src:url(data:font/woff2;base64,{{CODE}}) format("woff2")}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:rgb(204 213 214);color:#262b33;font:17px/1.45 Words,system-ui,sans-serif;-webkit-text-size-adjust:100%;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+:focus-visible{outline:3px solid #262b33;outline-offset:4px;border-radius:3px}
+#sheet{position:relative;overflow:hidden;touch-action:pan-y}
+#cloth{position:absolute;left:0;top:0;width:100%;display:block}
+h1{position:absolute;margin:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+h1.plain{position:absolute;left:18px;top:22px;width:auto;height:auto;clip-path:none;font:24px/1.2 Sewn}
+#words{position:absolute}
+#first{margin:0;font:27px/1.25 Sewn,system-ui,sans-serif;letter-spacing:-.012em;text-wrap:balance}
+#then{margin:7px 0 0}
+.row{position:absolute;display:flex;align-items:flex-start}.label{width:100%}
+.label{display:flex;gap:4px 14px;align-items:baseline;white-space:nowrap}
+.label code{font-weight:500;overflow:hidden;text-overflow:ellipsis;min-width:0}
+code,#code,.src{font:15.5px/1.5 Code,ui-monospace,monospace}
+.label strong{flex:none;font:17px/1.4 Sewn}
+.at{flex:0 4 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.label em{flex:none;font-style:normal}
+.label em{font-family:Sewn;font-variant-numeric:tabular-nums}
+.row:hover code,.row[aria-pressed=true] code,.row:hover strong,.row[aria-pressed=true] strong{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+#axis i,#axis b{position:absolute;font-style:normal;white-space:nowrap;font-size:15px}
+#axis{position:absolute;left:0;top:0}
+#axis i:not(:first-child){transform:translateX(-50%)}
+#axis b{top:27px;font-family:Sewn;font-weight:400;padding-left:7px;border-left:2px solid #262b33}
+#line{position:absolute;width:2px;margin-left:-1px;background:#262b33;opacity:.7;pointer-events:none}
+#total{position:absolute;right:18px;top:26px;font:17px/1.3 Sewn;font-variant-numeric:tabular-nums;pointer-events:none}
+#below{padding:10px max(18px,min(72px,5vw)) 70px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px 48px;align-items:start}
+#label{background:#f7f3ea;box-shadow:0 1px 1px #4a55562e,0 10px 26px #4a55562e;border-radius:3px;padding:20px 0 18px}
+#code div{display:grid;grid-template-columns:55px 1fr;padding-right:18px;white-space:pre;height:24px;border-left:7px solid transparent}
+#code i{font-style:normal;text-align:right;padding-right:18px;color:#6b6a63}
+#code span{overflow:hidden;text-overflow:ellipsis}
+#code .here{border-color:var(--c);background:color-mix(in srgb,var(--c) 11%,#f7f3ea)}#code .here i{color:#262b33}
+#about{min-height:150px}
+#who{margin:0;font:24px/1.25 Sewn;letter-spacing:-.01em;overflow-wrap:anywhere}
+#swatch{width:62px;height:7px;background:var(--c);margin:7px 0 13px}
+#did{margin:8px 0 0;max-width:36em}
+#again{font-family:Sewn;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;margin-top:16px}
+#all{grid-column:1/-1;border-collapse:collapse;width:100%;margin-top:14px}
+#all th{white-space:nowrap;font-weight:400;text-align:left;padding:0 18px 8px 0}
+#all td{padding:7px 18px 7px 0;border-top:1px solid #a8b4b6;vertical-align:baseline;white-space:nowrap}
+#all .src{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis}
+#all .n{text-align:right;padding-right:0;padding-left:18px;font-variant-numeric:tabular-nums}
+#all th.n{text-align:right;padding-right:0;padding-left:18px}
+#all .grew{font-family:Sewn}
+#all tr.on td:first-child button,#all button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+@media(max-width:759px){
+ body{font-size:16px}#first{font-size:22px}
+ .label{flex-wrap:wrap}.label code{width:100%;font-size:14px}.at{white-space:normal}.label strong{width:100%}
+ #total{right:auto;left:18px;top:auto;bottom:22px}
+ #below{grid-template-columns:minmax(0,1fr);padding-top:4px}#label{order:2;overflow-x:auto}#about{min-height:128px}#all{order:3}
+ #code{font-size:13px}#code div{grid-template-columns:37px max-content}#code i{padding-right:12px}#code span{overflow:visible}
+ #all .src,#all th:nth-child(-n+2){display:none}#all,#all thead,#all tbody{display:block}#all tr{display:grid;grid-template-columns:minmax(0,1fr) 70px 80px;border-top:1px solid #a8b4b6;padding:9px 0}#all thead tr{border:0;padding:0}
+ #all td,#all th{border:0;padding:0}#all td{white-space:normal}#all td:first-child{grid-column:1/-1;overflow-wrap:anywhere}#all .n,#all th.n{padding:0}
+}
+</style>
+</head>
+<body>
+<main>
+<section id="sheet" aria-label="Memory held by each line of code, over time">
+<canvas id="cloth" aria-hidden="true"></canvas>
+<h1 id="name"></h1>
+<div id="words"><p id="first"></p><p id="then"></p></div>
+<div id="rows"></div>
+<div id="axis" aria-hidden="true"></div>
+<div id="line" hidden></div>
+<div id="total" aria-hidden="true"></div>
+</section>
+<section id="below">
+<div id="label"><div id="code"></div></div>
+<div id="about" aria-live="polite"><div id="swatch"></div><p id="who"></p><p id="did"></p><p id="unit" style="margin:8px 0 0"></p><button id="again" type="button">Sew it again</button></div>
+<table id="all"><thead><tr><th>Line</th><th>Code</th><th>What it did</th><th class="n">At most</th><th class="n">At the end</th></tr></thead><tbody></tbody></table>
+</section>
+</main>
+<script type="application/json" id="recording">{{RECORDING}}</script>
+<script>
+{{CLOTH}}
+{{PAGE}}
+</script>
+</body>
+</html>

@@ -1,245 +1,87 @@
-# Memlyze
+<a href="https://memlyze.rar.md"><picture><source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="assets/banner-phone-still.jpg"><source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-still.jpg"><source media="(max-width: 600px)" srcset="assets/banner-phone.svg"><img src="assets/banner.svg" width="100%" alt="Memlyze, sewn in blue thread on linen. Under it are five colours of thread, one for each line of code. The red one only gets thicker, and its loose ends pour off the edge of the cloth."></picture></a>
 
-<div align="center">
+Memlyze runs your Python program, watches its memory the whole way through, and draws what it saw as thread on linen.
 
-**Visual memory profiler with <5% overhead**  
-*Find leaks, optimize allocations, understand your memory*
+Every row is one line of your code. The more memory that line holds, the more threads it gets. When your code lets go of something, the thread is cut. Whatever was never let go hangs off the edge at the end, and a red row that only gets thicker is what a leak looks like.
 
-![Status](https://img.shields.io/badge/status-alpha-orange)
-![Python](https://img.shields.io/badge/python-3.8%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Platform](https://img.shields.io/badge/platform-windows%20%7C%20linux%20%7C%20macos-lightgrey)
+**[See one at memlyze.rar.md](https://memlyze.rar.md)**
 
-</div>
+## Use it
 
----
+You need Python 3.12 or newer. Nothing else gets installed.
 
-## Why Memlyze?
-
-<table>
-<tr>
-<td><b>Visual Timeline</b><br/>Scrub through time, see when leaks started</td>
-</tr>
-<tr>
-<td><b>Fast</b><br/>&lt;5% overhead, handles millions of allocations</td>
-</tr>
-<tr>
-<td><b>Interactive</b><br/>Click any spike → see exact code location</td>
-</tr>
-<tr>
-<td><b>Smart</b><br/>Finds reference chains, detects leaks automatically</td>
-</tr>
-</table>
-
-## Compared to Alternatives
-
-<table>
-<thead>
-<tr>
-<th>Tool</th>
-<th>Overhead</th>
-<th>Visualization</th>
-<th>Languages</th>
-<th>Production Ready</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Valgrind</td>
-<td>❌ 20-50x slower</td>
-<td>📝 Text only</td>
-<td>C/C++</td>
-<td>❌ Too slow</td>
-</tr>
-<tr>
-<td>Chrome DevTools</td>
-<td>⚠️ 10-20x slower</td>
-<td>📸 Snapshots</td>
-<td>JavaScript</td>
-<td>⚠️ Dev only</td>
-</tr>
-<tr>
-<td>Python tracemalloc</td>
-<td>⚠️ ~10% overhead</td>
-<td>📝 Text only</td>
-<td>Python</td>
-<td>⚠️ Limited</td>
-</tr>
-<tr style="background-color: #e8f5e9;">
-<td><b>Memlyze</b></td>
-<td>✅ <b>&lt;5% overhead</b></td>
-<td>📊 <b>Interactive timeline</b></td>
-<td><b>Python, Node, Rust</b></td>
-<td>✅ <b>Yes!</b></td>
-</tr>
-</tbody>
-</table>
-
-## Quick Start
-
-**1. Install**
-```bash
-pip install -e tracer/
+```
+pip install git+https://github.com/rar-file/MemLyze
+memlyze your_program.py
 ```
 
-**2. Record a trace**
-```bash
-memlyze record python your_app.py
+Your program runs as usual, with its own options after its name. When it ends, the picture opens in your browser. To try it on a program with a leak in it, download [`examples/shop.py`](examples/shop.py) and run `memlyze shop.py`.
+
+![The page Memlyze makes. The name shop.py is stitched at the top. Under it, five rows of thread, one for each line of code. The red one, line 24, only grows.](assets/page.jpg)
+
+You also get the same thing as text:
+
+```
+shop.py ran for 5.8 s and held 11.6 MB at most.
+1 line only grew. That is what a leak looks like.
+
+                 at most  at the end  line        code
+  only grew       5.3 MB      5.3 MB  shop.py:24  history.append(bytearray(15_500))
+  came and went   3.7 MB     0 bytes  shop.py:30  pages.append(bytearray(72_000))
+  stayed          2.4 MB      2.4 MB  shop.py:7   catalogue = [bytes(9_000) for _ in range(260)]
+  came and went   2.3 MB      1.8 MB  shop.py:16  thumbnails[item] = bytearray(26_000)
+  came and went   2.2 MB      769 KB  shop.py:21  baskets.append(bytearray(48_000))
 ```
 
-**3. Analyze**
-```bash
-memlyze analyze trace.mlyze
-```
+| Command | What it does |
+|---|---|
+| `memlyze program.py` | run it, record it, open the picture |
+| `memlyze -m package.module` | the same for a module |
+| `memlyze show program.mlyze` | open the picture of an old recording |
+| `memlyze report program.mlyze` | print it as text, or add `--json` for scripts |
+| `memlyze --help` | everything else |
 
-## Example Usage
+On the page, point anywhere to see how much each line held at that moment. Click a row to see the code around it.
 
-<table>
-<tr>
-<td width="50%">
+## Only part of a program
 
-**Python API**
 ```python
-import Memlyze
+import memlyze
 
-# Start tracing
-tracer = Memlyze.start(
-    output_file="trace\.mlyze",
-    sample_rate=1.0,
-    max_stack_depth=10,
-    track_gc=True
-)
-
-# Run your application
-run_my_app()
-
-# Stop and save
-tracer.stop()
+with memlyze.recording("import.mlyze"):
+    load_customers()
+    memlyze.mark("customers loaded")   # a named point on the timeline
+    load_orders()
 ```
 
-</td>
-<td width="50%">
+## Good to know
 
-**CLI Usage**
-```bash
-# Basic tracing
-Memlyze record python app.py
+**Your program gets slower while it is recorded.** Python has to note where every single object was made. Measured on Python 3.14:
 
-# Low overhead (10% sampling)
-Memlyze record \
-  --sample-rate 0.1 \
-  python app.py
+| What the program does | Normally | Recorded |
+|---|---|---|
+| Mostly waits (the shop example) | 5.6 s | 5.7 s |
+| Counts and hashes | 0.9 s | 2.8 s |
+| Makes a million small objects as fast as it can | 0.2 s | 3.2 s |
+| Writes and reads a lot of JSON | 0.2 s | 3.8 s |
 
-# Production monitoring (1%)
-Memlyze record \
-  --sample-rate 0.01 \
-  --max-stack-depth 5 \
-  python app.py
-```
+So use it to find a leak, not on a server that is busy with real visitors.
 
-</td>
-</tr>
-</table>
+**The blame goes to your code.** If a library makes something because you called it, it is counted on your line, not on a line deep inside the library.
 
-## Project Status
+**"Only grew" is a hint, not a verdict.** A program that collects results until the end looks the same as one that leaks. You know which of the two yours is.
 
-<table>
-<tr>
-<th width="200px">Phase</th>
-<th>Status</th>
-<th>Features</th>
-</tr>
-<tr style="background-color: #e8f5e9;">
-<td><b>Phase 1</b><br/>Python Tracer MVP</td>
-<td align="center">✅ <b>COMPLETE</b></td>
-<td>
-✅ Binary format specification<br/>
-✅ Memory tracer with stack traces<br/>
-✅ Efficient file writer<br/>
-✅ CLI tool<br/>
-✅ Example programs
-</td>
-</tr>
-<tr style="background-color: #fff3e0;">
-<td><b>Phase 2</b><br/>Analysis Engine</td>
-<td align="center">🚧 <b>NEXT</b></td>
-<td>
-🚧 Rust-based trace parser<br/>
-🚧 Timeline builder<br/>
-🚧 Leak detection<br/>
-🚧 JSON export
-</td>
-</tr>
-<tr>
-<td><b>Phase 3</b><br/>Web Visualization</td>
-<td align="center">📅 Planned</td>
-<td>
-📅 React app<br/>
-📅 Canvas timeline<br/>
-📅 Heatmap/flamegraph<br/>
-📅 WASM integration
-</td>
-</tr>
-</table>
+**What it cannot see:** memory that C code takes without telling Python, and other processes your program starts.
 
-## Architecture
+**The page is one file that works offline.** It contains the lines of your code around each row, so look at it before you send it to someone.
+
+## Working on Memlyze
 
 ```
-Memlyze/
-├── tracer/              # Python memory tracer
-│   ├── Memlyze/        # Core library
-│   │   ├── tracer.py    # Allocation tracking
-│   │   ├── format.py    # Binary format
-│   │   └── writer.py    # File I/O
-│   └── setup.py
-├── analyzer/            # Rust analysis engine (Phase 2)
-├── web-ui/              # React visualization (Phase 3)
-├── cli/                 # Rust CLI tool (Phase 4)
-├── examples/            # Sample programs
-└── benchmarks/          # Performance tests
+git clone https://github.com/rar-file/MemLyze && cd MemLyze
+python -m unittest discover -s tests
 ```
 
-## Documentation
+`recorder.py` watches, `reading.py` decides what each line did, and `page/cloth.js` draws the cloth. There are no dependencies and nothing to build.
 
-- [Binary Format Specification](docs/format-spec.md)
-- [Architecture Guide](docs/architecture.md)
-- [Performance Tuning](docs/performance.md)
-- [Contributing](docs/contributing.md)
-
-## Performance Targets
-
-<table>
-<tr>
-<td><b>CPU Overhead</b></td>
-<td><code>&lt;5%</code></td>
-<td>Fast enough for production</td>
-</tr>
-<tr>
-<td><b>Memory Overhead</b></td>
-<td><code>&lt;100MB</code></td>
-<td>For 1M allocations</td>
-</tr>
-<tr>
-<td><b>Trace File Size</b></td>
-<td><code>&lt;1MB</code></td>
-<td>Per 100k allocations (compressed)</td>
-</tr>
-<tr>
-<td><b>Analysis Speed</b></td>
-<td><code>&lt;1 second</code></td>
-<td>Process 1M allocations</td>
-</tr>
-</table>
-
-## License
-
-MIT License - See LICENSE file for details
-
-## Contributing
-
-Contributions welcome! See [CONTRIBUTING.md](docs/contributing.md) for details.
-
-## Credits
-
-Built with ❤️ by RAR
-
+MIT license. The fonts in `memlyze/page` have [their own](memlyze/page/OFL.txt).

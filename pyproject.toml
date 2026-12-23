@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "memlyze"
+description = "See which lines of your Python program hold on to memory, as thread sewn on linen"
+readme = "README.md"
+requires-python = ">=3.12"
+license = {text = "MIT"}
+authors = [{name = "rar"}]
+keywords = ["memory", "profiler", "memory-leak", "tracemalloc", "debugging"]
+classifiers = ["Programming Language :: Python :: 3", "Topic :: Software Development :: Debuggers"]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://memlyze.rar.md"
+Source = "https://github.com/rar-file/MemLyze"
+
+[project.scripts]
+memlyze = "memlyze.__main__:cli"
+
+[tool.setuptools]
+packages = ["memlyze"]
+
+[tool.setuptools.dynamic]
+version = {attr = "memlyze.__version__"}
+
+[tool.setuptools.package-data]
+memlyze = ["page/*"]
